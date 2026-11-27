@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>系统检测中...</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;font-family:'Segoe UI',sans-serif;}
+  body{background:#111;color:#fff;display:flex;align-items:center;justify-content:center;
+       transition:transform .05s;}
+
+  /* ===== 进入页 ===== */
+  #enterScreen{position:fixed;inset:0;z-index:20000;background:#0b0b0b;
+               display:flex;flex-direction:column;align-items:center;justify-content:center;
+               text-align:center;cursor:pointer;}
+  #enterScreen h1{font-size:28px;font-weight:400;margin:0 0 14px;}
+  #enterScreen p{font-size:15px;opacity:.6;margin:0 0 34px;}
+  #enterScreen button{padding:14px 46px;font-size:18px;border:none;border-radius:8px;
+                      background:#0067c0;color:#fff;cursor:pointer;font-family:inherit;
+                      transition:transform .15s, background .15s;}
+  #enterScreen button:hover{background:#0078d7;transform:scale(1.04);}
+
+  /* 阶段1：抖动 */
+  #stage1{display:none;text-align:center;font-size:26px;}
+  #stage1 small{display:block;margin-top:12px;font-size:15px;opacity:.6;}
+
+  /* 阶段2 */
+  #stage2{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;
+          flex-direction:column;align-items:center;justify-content:center;text-align:center;z-index:9999;}
+  #stage2 h1{font-size:32px;margin:10px;}
+  #stage2 p{opacity:.7;}
+
+  /* 阶段3：蓝屏 */
+  #stage3{display:none;position:fixed;inset:0;background:#0078d7;color:#fff;
+          flex-direction:column;justify-content:center;padding-left:10%;z-index:10000;}
+  #stage3 .face{font-size:110px;}
+  #stage3 h2{font-weight:400;font-size:26px;}
+  #stage3 p{font-size:19px;}
+  #stage3 small{font-size:13px;opacity:.7;margin-top:30px;}
+
+  /* 阶段4：重启动画 */
+  #stage4{display:none;position:fixed;inset:0;background:#000;z-index:10001;
+          flex-direction:column;align-items:center;justify-content:center;}
+  .spinner{
+    width:56px;height:56px;border:4px solid rgba(255,255,255,.15);
+    border-top-color:#fff;border-radius:50%;
+    animation:spin 1s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg);}}
+  #stage4 .tip{margin-top:22px;font-size:15px;opacity:.6;letter-spacing:1px;}
+  .winlogo{
+    display:grid;grid-template-columns:repeat(2,34px);grid-template-rows:repeat(2,34px);
+    gap:6px;opacity:0;transition:opacity 1s;
+  }
+  .winlogo div{background:#fff;}
+  .winlogo.show{opacity:1;}
+
+  /* 阶段4.5：重启失败 */
+  #stageFail{display:none;position:fixed;inset:0;background:#000;z-index:10002;
+             flex-direction:column;align-items:center;justify-content:center;text-align:center;
+             animation:fadeIn .3s ease;}
+  #stageFail .icon{font-size:90px;margin-bottom:20px;
+                   animation:pulse 1s ease-in-out infinite;}
+  #stageFail h2{font-weight:400;font-size:26px;color:#ff4757;margin:0 0 12px;}
+  #stageFail p{font-size:16px;opacity:.65;margin:4px;}
+  @keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.12);}}
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+
+  /* 阶段5：指定图片 */
+  #stage5{display:none;position:fixed;inset:0;background:#000;z-index:10003;
+          flex-direction:column;align-items:center;justify-content:center;text-align:center;}
+  #stage5 img{max-width:80vw;max-height:70vh;border-radius:14px;
+              box-shadow:0 10px 40px rgba(0,0,0,.7);}
+  #stage5 p{margin-top:20px;font-size:16px;opacity:.7;}
+
+  /* ===== 阶段6：Win11 桌面 ===== */
+  #stage6{display:none;position:fixed;inset:0;z-index:10004;
+          background:
+            radial-gradient(circle at 28% 38%, #2b6ecb 0%, transparent 42%),
+            radial-gradient(circle at 72% 30%, #6a4fc7 0%, transparent 45%),
+            radial-gradient(circle at 50% 75%, #1e88c9 0%, transparent 50%),
+            linear-gradient(135deg, #0b1c3d 0%, #102a5c 40%, #1a3b7a 70%, #0d2044 100%);
+          overflow:hidden;}
+
+  .desktop-icons{position:absolute;top:20px;left:20px;display:flex;flex-direction:column;gap:16px;}
+  .desktop-icons .item{display:flex;flex-direction:column;align-items:center;
+                       width:76px;font-size:12px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);}
+  .desktop-icons .item .ico{width:42px;height:42px;border-radius:6px;margin-bottom:5px;
+                            display:flex;align-items:center;justify-content:center;
+                            font-size:24px;background:rgba(255,255,255,.12);}
+
+  .taskbar{position:absolute;bottom:0;left:0;right:0;height:48px;
+           background:rgba(32,32,32,.82);backdrop-filter:blur(24px);
+           display:flex;align-items:center;justify-content:center;gap:10px;
+           border-top:1px solid rgba(255,255,255,.08);}
+  .taskbar .tb-icon{width:34px;height:34px;border-radius:6px;
+                    display:flex;align-items:center;justify-content:center;
+                    font-size:19px;background:rgba(255,255,255,.08);color:#fff;}
+  .taskbar .tb-center{position:absolute;left:50%;transform:translateX(-50%);
+                      display:flex;gap:10px;}
+
+  /* 仿真弹窗 */
+  .fakeWin{
+    position:fixed;width:380px;background:#f3f3f3;border-radius:8px;
+    box-shadow:0 16px 48px rgba(0,0,0,.45);overflow:hidden;
+    font-family:'Segoe UI',sans-serif;z-index:10010;
+    animation:winPop .18s ease-out;
+  }
+  @keyframes winPop{from{transform:scale(.9);opacity:0;}to{transform:scale(1);opacity:1;}}
+  .fakeWin .titlebar{display:flex;align-items:center;justify-content:space-between;
+                     height:32px;padding:0 4px 0 12px;background:#f3f3f3;
+                     font-size:12px;color:#222;}
+  .fakeWin .titlebar .ttl{font-weight:600;}
+  .fakeWin .titlebar .btns{display:flex;}
+  .fakeWin .titlebar .btns span{width:44px;height:32px;display:flex;
+                                align-items:center;justify-content:center;
+                                font-size:12px;cursor:default;color:#444;}
+  .fakeWin .titlebar .btns span:hover{background:#e5e5e5;}
+  .fakeWin .titlebar .btns .close:hover{background:#e81123;color:#fff;}
+  .fakeWin .body{padding:22px 20px;background:#fff;display:flex;gap:16px;align-items:flex-start;}
+  .fakeWin .body .ico{font-size:36px;flex-shrink:0;}
+  .fakeWin .body .txt{font-size:14px;color:#222;line-height:1.5;}
+  .fakeWin .footer{display:flex;justify-content:flex-end;gap:8px;
+                   padding:0 16px 16px;background:#fff;}
+  .fakeWin .footer button{padding:6px 22px;font-size:13px;border-radius:4px;
+                          border:1px solid #ccc;background:#fff;cursor:pointer;
+                          font-family:inherit;}
+  .fakeWin .footer button.primary{background:#0067c0;border-color:#0067c0;color:#fff;}
+  .fakeWin .footer button:hover{filter:brightness(.95);}
+
+  /* ===== 阶段7：已中毒警告 ===== */
+  #stageVirus{display:none;position:fixed;inset:0;z-index:30000;
+              background:#8b0000;
+              flex-direction:column;align-items:center;justify-content:center;text-align:center;
+              animation:flashBg .6s ease-in-out infinite alternate;}
+  @keyframes flashBg{
+    from{background:#8b0000;}
+    to  {background:#c00000;}
+  }
+  #stageVirus .skull{font-size:130px;margin-bottom:10px;
+                     animation:pulse 1s ease-in-out infinite;}
+  #stageVirus h1{font-size:44px;color:#fff;margin:0 0 18px;
+                 letter-spacing:4px;text-shadow:0 0 20px rgba(255,0,0,.9);}
+  #stageVirus p{font-size:20px;color:#ffdcdc;margin:6px;}
+  #stageVirus .sub{font-size:14px;color:#ffb3b3;margin-top:26px;opacity:.85;}
+  #stageVirus .loading-bar{width:320px;height:10px;background:rgba(255,255,255,.2);
+                           border-radius:5px;margin-top:30px;overflow:hidden;}
+  #stageVirus .loading-bar > i{display:block;height:100%;width:0;
+                               background:#ff3b3b;border-radius:5px;
+                               animation:fillBar 3.2s linear forwards;}
+  @keyframes fillBar{from{width:0;}to{width:100%;}}
+</style>
+</head>
+<body>
+
+<!-- 进入页 -->
+<div id="enterScreen">
+  <h1>🖥️ 系统检测工具</h1>
+  <p>点击下方按钮开始检测</p>
+  <button id="startBtn">开始检测</button>
+</div>
+
+<!-- 阶段1 -->
+<div id="stage1">
+  <div id="s1text">正在扫描系统... 🔍</div>
+  <small>请勿关闭页面</small>
+</div>
+
+<!-- 阶段2 -->
+<div id="stage2">
+  <h1 id="s2title">⚠️ 检测到 3 个高危病毒</h1>
+  <p id="s2sub">正在尝试清除...</p>
+</div>
+
+<!-- 阶段3 -->
+<div id="stage3">
+  <div class="face">:(</div>
+  <h2>你的电脑遇到问题，需要重新启动。</h2>
+  <p>我们只收集某些错误信息，然后为你重新启动。</p>
+  <p id="percent">0% 完成</p>
+  <small>错误代码：0x000000EF</small>
+</div>
+
+<!-- 阶段4：重启动画 -->
+<div id="stage4">
+  <div class="spinner"></div>
+  <div class="tip" id="tip">正在重新启动...</div>
+  <div class="winlogo" id="winlogo" style="margin-top:30px">
+    <div></div><div></div><div></div><div></div>
+  </div>
+</div>
+
+<!-- 阶段4.5：重启失败 -->
+<div id="stageFail">
+  <div class="icon">⚠️</div>
+  <h2>重新启动失败</h2>
+  <p>系统无法完成启动，正在尝试恢复...</p>
+  <p style="font-size:13px;opacity:.4;margin-top:20px">错误代码：0x000000EF</p>
+</div>
+
+<!-- 阶段5：指定图片 -->
+<div id="stage5">
+  <img id="finalImg" alt="final">
+</div>
+
+<!-- 阶段6：Win11 虚拟桌面 -->
+<div id="stage6">
+  <div class="desktop-icons">
+    <div class="item"><div class="ico">🖥️</div>此电脑</div>
+    <div class="item"><div class="ico">📁</div>回收站</div>
+    <div class="item"><div class="ico">🌐</div>Edge</div>
+  </div>
+  <div class="taskbar">
+    <div class="tb-center">
+      <div class="tb-icon">⊞</div>
+      <div class="tb-icon">🔍</div>
+      <div class="tb-icon">📁</div>
+      <div class="tb-icon">🌐</div>
+      <div class="tb-icon">✉️</div>
+    </div>
+  </div>
+</div>
+
+<!-- 阶段7：已中毒警告 -->
+<div id="stageVirus">
+  <div class="skull">☠️</div>
+  <h1>你的电脑已中毒</h1>
+  <p>检测到大量恶意程序正在运行</p>
+  <p>所有文件正在被加密...</p>
+  <div class="loading-bar"><i></i></div>
+  <div class="sub" id="virusSub">正在关闭页面...</div>
+</div>
+
+<script>
+/* ====================================================
+   ★★★ 在这里填你的图片文件名 ★★★
+   ==================================================== */
+const MY_IMAGE = 'panda.jpeg';   // ← 改这里！！！
+
+/* ============ 进入页：点击 → 全屏 + 开始 ============ */
+document.getElementById('startBtn').addEventListener('click', async ()=>{
+  try{
+    const el = document.documentElement;
+    if(el.requestFullscreen)            await el.requestFullscreen();
+    else if(el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+    else if(el.msRequestFullscreen)     await el.msRequestFullscreen();
+  }catch(e){ console.warn('全屏请求失败：', e); }
+
+  document.getElementById('enterScreen').style.display = 'none';
+  document.getElementById('stage1').style.display = 'block';
+  startStage1();
+});
+
+/* ============ 阶段 1 ============ */
+function startStage1(){
+  const s1text = document.getElementById('s1text');
+  const texts = ['正在扫描系统... 🔍','发现可疑文件...','正在清理...','清理失败！','警告！系统异常！'];
+  let n = 0, tIdx = 0;
+
+  const shakeTimer = setInterval(()=>{
+    n++;
+    const x = (Math.random()-0.5)*18;
+    const y = (Math.random()-0.5)*18;
+    document.body.style.transform = `translate(${x}px,${y}px)`;
+
+    if(n % 15 === 0 && tIdx < texts.length-1){
+      tIdx++;
+      s1text.textContent = texts[tIdx];
+      if(tIdx >= 3) s1text.style.color = '#ff4757';
+    }
+
+    if(n > 80){
+      clearInterval(shakeTimer);
+      document.body.style.transform = 'none';
+      goStage2();
+    }
+  }, 50);
+}
+
+/* ============ 阶段 2（已删除 alert 弹窗） ============ */
+function goStage2(){
+  document.getElementById('stage1').style.display = 'none';
+  const s2 = document.getElementById('stage2');
+  s2.style.display = 'flex';
+
+  const sub = document.getElementById('s2sub');
+  const msgs = ['正在尝试清除...','清除失败，文件已被锁定 🔒','正在强制删除...','删除失败，需要重启系统'];
+  let i = 0;
+  const mTimer = setInterval(()=>{
+    if(i < msgs.length){ sub.textContent = msgs[i]; i++; }
+  }, 900);
+
+  setTimeout(()=>{
+    clearInterval(mTimer);
+    s2.style.display = 'none';
+    goStage3();
+  }, 4200);
+}
+
+/* ============ 阶段 3 ============ */
+function goStage3(){
+  const s3 = document.getElementById('stage3');
+  s3.style.display = 'flex';
+  const p = document.getElementById('percent');
+  let pct = 0;
+  const pTimer = setInterval(()=>{
+    pct += Math.floor(Math.random()*12)+3;
+    if(pct >= 100){
+      pct = 100;
+      clearInterval(pTimer);
+      p.textContent = '100% 完成';
+      setTimeout(goStage4, 900);
+    } else {
+      p.textContent = pct + '% 完成';
+    }
+  }, 500);
+}
+
+/* ============ 阶段 4 ============ */
+function goStage4(){
+  document.getElementById('stage3').style.display = 'none';
+  const s4 = document.getElementById('stage4');
+  s4.style.display = 'flex';
+
+  const tip = document.getElementById('tip');
+  const logo = document.getElementById('winlogo');
+
+  setTimeout(()=>{ tip.textContent = '正在关机...'; }, 1200);
+  setTimeout(()=>{
+    document.querySelector('#stage4 .spinner').style.display = 'none';
+    tip.textContent = '正在启动 Windows...';
+    logo.classList.add('show');
+  }, 2600);
+
+  setTimeout(goStageFail, 5200);
+}
+
+/* ============ 阶段 4.5 ============ */
+function goStageFail(){
+  document.getElementById('stage4').style.display = 'none';
+  const fail = document.getElementById('stageFail');
+  fail.style.display = 'flex';
+  setTimeout(()=>{
+    fail.style.display = 'none';
+    goStage5();
+  }, 2000);
+}
+
+/* ============ 阶段 5 ============ */
+function goStage5(){
+  const s5 = document.getElementById('stage5');
+  s5.style.display = 'flex';
+
+  const img = document.getElementById('finalImg');
+  img.src = MY_IMAGE;
+  img.onerror = function(){
+    this.style.display = 'none';
+    s5.querySelector('p').textContent =
+      '图片加载失败：请检查文件名 "' + MY_IMAGE + '" 是否正确，且与本 HTML 在同一文件夹。';
+  };
+
+  setTimeout(goStage6, 2000);
+}
+
+/* ============ 阶段 6：Win11 桌面 + 20 个弹窗 ============ */
+function goStage6(){
+  document.getElementById('stage5').style.display = 'none';
+  document.getElementById('stage6').style.display = 'block';
+  spawnPopups();
+
+  setTimeout(goStageVirus, 2000);
+}
+
+function spawnPopups(){
+  const TOTAL = 20;
+  const messages = [
+    {ico:'⚠️', title:'系统警告',    text:'检测到未知程序正在修改系统文件。'},
+    {ico:'❌', title:'错误',        text:'无法访问指定路径，文件可能已被删除。'},
+    {ico:'🔒', title:'安全警报',    text:'你的账户已被锁定，请联系管理员。'},
+    {ico:'💾', title:'磁盘警告',    text:'磁盘空间不足，请立即清理。'},
+    {ico:'📢', title:'重要通知',    text:'系统将在 10 秒后自动重启，请保存工作。'},
+    {ico:'😱', title:'哦不！',      text:'刚才那些都是整蛊，祝你有美好的一天 😄'},
+  ];
+
+  let idx = 0;
+  const timer = setInterval(()=>{
+    if(idx >= TOTAL){ clearInterval(timer); return; }
+
+    const msg = messages[Math.floor(Math.random()*messages.length)];
+    const win = document.createElement('div');
+    win.className = 'fakeWin';
+
+    const maxX = Math.max(window.innerWidth  - 400, 0);
+    const maxY = Math.max(window.innerHeight - 220, 0);
+    win.style.left = (Math.random() * maxX) + 'px';
+    win.style.top  = (Math.random() * maxY) + 'px';
+
+    win.innerHTML = `
+      <div class="titlebar">
+        <span class="ttl">${msg.title}</span>
+        <div class="btns"><span>—</span><span>□</span><span class="close">✕</span></div>
+      </div>
+      <div class="body">
+        <div class="ico">${msg.ico}</div>
+        <div class="txt">${msg.text}</div>
+      </div>
+      <div class="footer"><button class="primary">确定</button></div>
+    `;
+
+    win.querySelector('.footer button').onclick = ()=> win.remove();
+    win.querySelector('.close').onclick = ()=> win.remove();
+
+    document.getElementById('stage6').appendChild(win);
+    idx++;
+  }, 220);
+}
+
+/* ============ 阶段 7：已中毒 + 关闭网页 ============ */
+function goStageVirus(){
+  document.getElementById('stage6').style.display = 'none';
+  const v = document.getElementById('stageVirus');
+  v.style.display = 'flex';
+  setTimeout(closePage, 3400);
+}
+</script>
+</body>
+</html>
