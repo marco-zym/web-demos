@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>系统检测中...</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: #111;
+      color: #fff;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.05s;
+      touch-action: none;
+    }
+
+    /* ===== 进入页 ===== */
+    #enterScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 20000;
+      background: #0b0b0b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #enterScreen h1 {
+      font-size: 26px;
+      font-weight: 400;
+      margin: 0 0 14px;
+    }
+
+    #enterScreen p {
+      font-size: 15px;
+      opacity: 0.6;
+      margin: 0 0 34px;
+    }
+
+    #enterScreen button {
+      padding: 16px 52px;
+      font-size: 18px;
+      border: none;
+      border-radius: 12px;
+      background: #0067c0;
+      color: #fff;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.15s, background 0.15s;
+      -webkit-appearance: none;
+      appearance: none;
+      box-shadow: 0 4px 16px rgba(0, 103, 192, 0.4);
+    }
+
+    #enterScreen button:active {
+      background: #0078d7;
+      transform: scale(0.96);
+    }
+
+    /* 阶段1：抖动 */
+    #stage1 {
+      display: none;
+      text-align: center;
+      font-size: 22px;
+      padding: 20px;
+    }
+
+    #stage1 small {
+      display: block;
+      margin-top: 12px;
+      font-size: 14px;
+      opacity: 0.6;
+    }
+
+    /* 阶段2 */
+    #stage2 {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      z-index: 9999;
+      padding: 20px;
+    }
+
+    #stage2 h1 {
+      font-size: 26px;
+      margin: 10px;
+    }
+
+    #stage2 p {
+      opacity: 0.7;
+      font-size: 15px;
+    }
+
+    /* ===== 阶段3：手机重启页面（多品牌适配） ===== */
+    #stage3 {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #000;
+      color: #fff;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10000;
+      text-align: center;
+      padding: 20px;
+    }
+
+    /* 品牌重启动画容器 */
+    .reboot-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+    }
+
+    /* 通用加载圈 */
+    .reboot-spinner {
+      width: 48px;
+      height: 48px;
+      border: 3px solid rgba(255, 255, 255, 0.15);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* 品牌 logo 容器 */
+    .reboot-logo {
+      margin-bottom: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .reboot-logo svg {
+      width: 64px;
+      height: 64px;
+    }
+
+    /* 品牌文字 */
+    .reboot-brand {
+      font-size: 26px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      letter-spacing: 2px;
+    }
+
+    /* 品牌标语 */
+    .reboot-slogan {
+      font-size: 13px;
+      opacity: 0.45;
+      margin-top: 18px;
+      letter-spacing: 1px;
+    }
+
+    /* 进度百分比 */
+    .reboot-percent {
+      font-size: 15px;
+      opacity: 0.6;
+      margin-top: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 进度条容器 */
+    .reboot-progress {
+      width: 55vw;
+      max-width: 260px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 2px;
+      margin-top: 22px;
+      overflow: hidden;
+    }
+
+    .reboot-progress > i {
+      display: block;
+      height: 100%;
+      width: 0;
+      border-radius: 2px;
+      transition: width 0.3s ease;
+    }
+
+    /* ---- 各品牌配色 ---- */
+    /* 华为 / 荣耀：红色系 */
+    .brand-huawei .reboot-spinner { border-top-color: #cf0a2c; }
+    .brand-huawei .reboot-brand { color: #cf0a2c; }
+    .brand-huawei .reboot-progress > i { background: linear-gradient(90deg, #cf0a2c, #ff4d6a); }
+
+    /* 小米 / 红米：橙色 */
+    .brand-xiaomi .reboot-spinner { border-top-color: #ff6900; }
+    .brand-xiaomi .reboot-brand { color: #ff6900; }
+    .brand-xiaomi .reboot-progress > i { background: linear-gradient(90deg, #ff6900, #ff9f43); }
+
+    /* OPPO / 一加 / realme：绿色 */
+    .brand-oppo .reboot-spinner { border-top-color: #00a54f; }
+    .brand-oppo .reboot-brand { color: #00a54f; }
+    .brand-oppo .reboot-progress > i { background: linear-gradient(90deg, #00a54f, #2ed573); }
+
+    /* vivo / iQOO：蓝色 */
+    .brand-vivo .reboot-spinner { border-top-color: #1a6dff; }
+    .brand-vivo .reboot-brand { color: #1a6dff; }
+    .brand-vivo .reboot-progress > i { background: linear-gradient(90deg, #1a6dff, #4d9aff); }
+
+    /* 三星：蓝色（#1428A0） */
+    .brand-samsung .reboot-spinner { border-top-color: #1428A0; }
+    .brand-samsung .reboot-brand { color: #1428A0; }
+    .brand-samsung .reboot-progress > i { background: linear-gradient(90deg, #1428A0, #3a5bd9); }
+
+    /* 苹果：灰色/银色 */
+    .brand-apple .reboot-spinner { border-top-color: #a1a1a6; }
+    .brand-apple .reboot-brand { color: #f5f5f7; }
+    .brand-apple .reboot-progress > i { background: linear-gradient(90deg, #a1a1a6, #d2d2d7); }
+
+    /* 魅族：蓝色 */
+    .brand-meizu .reboot-spinner { border-top-color: #00a0e9; }
+    .brand-meizu .reboot-brand { color: #00a0e9; }
+    .brand-meizu .reboot-progress > i { background: linear-gradient(90deg, #00a0e9, #4dc8ff); }
+
+    /* 通用默认 */
+    .brand-generic .reboot-spinner { border-top-color: #fff; }
+    .brand-generic .reboot-brand { color: #fff; }
+    .brand-generic .reboot-progress > i { background: linear-gradient(90deg, #888, #ccc); }
+
+    /* 阶段4：重启动画（保留原Win风格但手机端已替换为上面stage3，此阶段保留用于过渡） */
+    #stage4 {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 10001;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .winlogo {
+      display: grid;
+      grid-template-columns: repeat(2, 28px);
+      grid-template-rows: repeat(2, 28px);
+      gap: 5px;
+      opacity: 0;
+      transition: opacity 1s;
+      margin-top: 30px;
+    }
+
+    .winlogo div { background: #fff; }
+    .winlogo.show { opacity: 1; }
+
+    /* 阶段4.5：重启失败 */
+    #stageFail {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 10002;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      animation: fadeIn 0.3s ease;
+      padding: 20px;
+    }
+
+    #stageFail .icon {
+      font-size: 70px;
+      margin-bottom: 20px;
+      animation: pulse 1s ease-in-out infinite;
+    }
+
+    #stageFail h2 {
+      font-weight: 400;
+      font-size: 22px;
+      color: #ff4757;
+      margin: 0 0 12px;
+    }
+
+    #stageFail p {
+      font-size: 15px;
+      opacity: 0.65;
+      margin: 4px;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    /* 阶段5：指定图片 */
+    #stage5 {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 10003;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #stage5 img {
+      max-width: 88vw;
+      max-height: 65vh;
+      border-radius: 14px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+      object-fit: contain;
+    }
+
+    #stage5 p {
+      margin-top: 20px;
+      font-size: 15px;
+      opacity: 0.7;
+      padding: 0 20px;
+    }
+
+    /* ===== 阶段6：手机桌面 ===== */
+    #stage6 {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 10004;
+      background:
+        radial-gradient(circle at 28% 38%, #2b6ecb 0%, transparent 42%),
+        radial-gradient(circle at 72% 30%, #6a4fc7 0%, transparent 45%),
+        radial-gradient(circle at 50% 75%, #1e88c9 0%, transparent 50%),
+        linear-gradient(135deg, #0b1c3d 0%, #102a5c 40%, #1a3b7a 70%, #0d2044 100%);
+      overflow: hidden;
+    }
+
+    .desktop-icons {
+      position: absolute;
+      top: 30px;
+      left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .desktop-icons .item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 68px;
+      font-size: 11px;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    }
+
+    .desktop-icons .item .ico {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(4px);
+    }
+
+    .taskbar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 56px;
+      background: rgba(32, 32, 32, 0.82);
+      backdrop-filter: blur(24px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 0 8px;
+    }
+
+    .taskbar .tb-center {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .taskbar .tb-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    /* 仿真弹窗（移动端适配） */
+    .fakeWin {
+      position: fixed;
+      width: 86vw;
+      max-width: 340px;
+      background: #f3f3f3;
+      border-radius: 10px;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      font-family: 'Segoe UI', sans-serif;
+      z-index: 10010;
+      animation: winPop 0.18s ease-out;
+      left: 50% !important;
+      top: 50% !important;
+      transform: translate(-50%, -50%);
+    }
+
+    @keyframes winPop {
+      from { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+
+    .fakeWin .titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 34px;
+      padding: 0 4px 0 12px;
+      background: #f3f3f3;
+      font-size: 12px;
+      color: #222;
+    }
+
+    .fakeWin .titlebar .ttl {
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .fakeWin .titlebar .btns { display: flex; }
+
+    .fakeWin .titlebar .btns span {
+      width: 40px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      cursor: default;
+      color: #444;
+    }
+
+    .fakeWin .titlebar .btns span:active { background: #e5e5e5; }
+    .fakeWin .titlebar .btns .close:active { background: #e81123; color: #fff; }
+
+    .fakeWin .body {
+      padding: 18px 16px;
+      background: #fff;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .fakeWin .body .ico { font-size: 32px; flex-shrink: 0; }
+    .fakeWin .body .txt { font-size: 14px; color: #222; line-height: 1.5; }
+
+    .fakeWin .footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 0 16px 16px;
+      background: #fff;
+    }
+
+    .fakeWin .footer button {
+      padding: 8px 24px;
+      font-size: 14px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      background: #fff;
+      cursor: pointer;
+      font-family: inherit;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .fakeWin .footer button.primary {
+      background: #0067c0;
+      border-color: #0067c0;
+      color: #fff;
+    }
+
+    .fakeWin .footer button:active { filter: brightness(0.9); }
+
+    /* ================= 阶段7：加强版"已中毒" ================= */
+    #stageVirus {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 30000;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      overflow: hidden;
+      padding: 20px;
+      animation: flashBg 0.28s steps(1) infinite;
+    }
+
+    @keyframes flashBg {
+      0% { background: #8b0000; }
+      50% { background: #c00000; }
+      100% { background: #5a0000; }
+    }
+
+    #stageVirus.shake {
+      animation: flashBg 0.28s steps(1) infinite,
+                 virusShake 0.12s linear infinite;
+    }
+
+    @keyframes virusShake {
+      0% { transform: translate(0, 0); }
+      25% { transform: translate(-6px, 3px); }
+      50% { transform: translate(5px, -4px); }
+      75% { transform: translate(-4px, -3px); }
+      100% { transform: translate(4px, 4px); }
+    }
+
+    #stageVirus .skull {
+      font-size: 100px;
+      margin-bottom: 6px;
+      line-height: 1;
+      animation: skullShake 0.4s ease-in-out infinite,
+                 skullGlow 1s ease-in-out infinite alternate;
+    }
+
+    @keyframes skullShake {
+      0%, 100% { transform: rotate(-4deg) scale(1); }
+      50% { transform: rotate(4deg) scale(1.08); }
+    }
+
+    @keyframes skullGlow {
+      from { filter: drop-shadow(0 0 10px #ff0000); }
+      to { filter: drop-shadow(0 0 40px #ff5555); }
+    }
+
+    #stageVirus h1 {
+      font-size: 36px;
+      color: #fff;
+      margin: 8px 0 12px;
+      letter-spacing: 4px;
+      text-shadow: 0 0 12px #ff0000, 0 0 30px #ff0000, 0 0 60px #ff0000;
+      animation: titleFlicker 0.35s steps(2) infinite;
+    }
+
+    @keyframes titleFlicker {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+
+    #stageVirus p {
+      font-size: 17px;
+      color: #ffdcdc;
+      margin: 6px;
+    }
+
+    #virusCountdown {
+      font-size: 80px;
+      font-weight: 700;
+      color: #fff;
+      margin: 8px 0 6px;
+      text-shadow: 0 0 18px #ff0000, 0 0 45px #ff0000;
+      animation: countPulse 0.5s ease-in-out infinite alternate;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    @keyframes countPulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.12); }
+    }
+
+    #virusCountdown small {
+      font-size: 16px;
+      display: block;
+      font-weight: 400;
+      letter-spacing: 2px;
+      opacity: 0.85;
+      margin-top: -6px;
+    }
+
+    #stageVirus .sub {
+      font-size: 13px;
+      color: #ffb3b3;
+      margin-top: 18px;
+      opacity: 0.85;
+    }
+
+    #stageVirus .loading-bar {
+      width: 80vw;
+      max-width: 320px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 6px;
+      margin-top: 14px;
+      overflow: hidden;
+      box-shadow: 0 0 16px rgba(255, 0, 0, 0.6);
+    }
+
+    #stageVirus .loading-bar > i {
+      display: block;
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #ff3b3b, #ff7676);
+      border-radius: 6px;
+      animation: fillBar 3.2s linear forwards;
+    }
+
+    @keyframes fillBar {
+      from { width: 0; }
+      to { width: 100%; }
+    }
+
+    @media (max-width: 400px) {
+      #stageVirus h1 { font-size: 28px; }
+      #stageVirus .skull { font-size: 80px; }
+      #virusCountdown { font-size: 64px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- 进入页 -->
+<div id="enterScreen">
+  <h1>📱 系统检测工具</h1>
+  <p>点击下方按钮开始检测</p>
+  <button id="startBtn">开始检测</button>
+</div>
+
+<!-- 阶段1 -->
+<div id="stage1">
+  <div id="s1text">正在扫描系统... 🔍</div>
+  <small>请勿关闭页面</small>
+</div>
+
+<!-- 阶段2 -->
+<div id="stage2">
+  <h1 id="s2title">⚠️ 检测到 3 个高危病毒</h1>
+  <p id="s2sub">正在尝试清除...</p>
+</div>
+
+<!-- 阶段3：手机重启页面（多品牌适配） -->
+<div id="stage3">
+  <div class="reboot-container" id="rebootContainer">
+    <!-- 由JS动态填充 -->
+  </div>
+</div>
+
+<!-- 阶段4：过渡（保留但隐藏，实际走stage3 -> stageFail） -->
+<div id="stage4" style="display:none;"></div>
+
+<!-- 阶段4.5：重启失败 -->
+<div id="stageFail">
+  <div class="icon">⚠️</div>
+  <h2>重新启动失败</h2>
+  <p>系统无法完成启动，正在尝试恢复...</p>
+  <p style="font-size:13px;opacity:.4;margin-top:20px">错误代码：0x000000EF</p>
+</div>
+
+<!-- 阶段5：指定图片 -->
+<div id="stage5">
+  <img id="finalImg" alt="final">
+</div>
+
+<!-- 阶段6：手机虚拟桌面 -->
+<div id="stage6">
+  <div class="desktop-icons">
+    <div class="item"><div class="ico">🖥️</div>此电脑</div>
+    <div class="item"><div class="ico">📁</div>回收站</div>
+    <div class="item"><div class="ico">🌐</div>浏览器</div>
+  </div>
+  <div class="taskbar">
+    <div class="tb-center">
+      <div class="tb-icon">⊞</div>
+      <div class="tb-icon">🔍</div>
+      <div class="tb-icon">📁</div>
+      <div class="tb-icon">🌐</div>
+      <div class="tb-icon">✉️</div>
+    </div>
+  </div>
+</div>
+
+<!-- 阶段7：加强版已中毒警告 -->
+<div id="stageVirus">
+  <div class="skull">☠️</div>
+  <h1>你的手机已中毒</h1>
+  <p>检测到大量恶意程序正在运行</p>
+  <p>所有文件正在被加密...</p>
+
+  <div id="virusCountdown">3<small>秒后自动关机</small></div>
+
+  <div class="loading-bar"><i></i></div>
+</div>
+
+<script>
+  (function() {
+    const MY_IMAGE = 'panda.jpeg';
+
+    // DOM 引用
+    const enterScreen = document.getElementById('enterScreen');
+    const startBtn = document.getElementById('startBtn');
+    const stage1 = document.getElementById('stage1');
+    const s1text = document.getElementById('s1text');
+    const stage2 = document.getElementById('stage2');
+    const s2sub = document.getElementById('s2sub');
+    const stage3 = document.getElementById('stage3');
+    const rebootContainer = document.getElementById('rebootContainer');
+    const stageFail = document.getElementById('stageFail');
+    const stage5 = document.getElementById('stage5');
+    const finalImg = document.getElementById('finalImg');
+    const stage6 = document.getElementById('stage6');
+    const stageVirus = document.getElementById('stageVirus');
+    const virusCountdown = document.getElementById('virusCountdown');
+    const virusSub = document.getElementById('virusSub');
+
+    let timers = [];
+
+    function clearAllTimers() {
+      timers.forEach(t => clearTimeout(t));
+      timers = [];
+    }
+
+    /* ============ 品牌识别与重启页面生成 ============ */
+    function detectBrand() {
+      const ua = navigator.userAgent.toLowerCase();
+      const platform = (navigator.platform || '').toLowerCase();
+      const model = (navigator.userAgent.match(/\(([^)]+)\)/) || [])[1] || '';
+
+      // 华为 / 荣耀
+      if (ua.includes('huawei') || ua.includes('honor') ||
+          model.includes('huawei') || model.includes('honor')) {
+        return 'huawei';
+      }
+      // 小米 / 红米
+      if (ua.includes('xiaomi') || ua.includes('redmi') || ua.includes('mi ') ||
+          model.includes('xiaomi') || model.includes('redmi') || model.includes('mi ')) {
+        return 'xiaomi';
+      }
+      // OPPO / 一加 / realme
+      if (ua.includes('oppo') || ua.includes('oneplus') || ua.includes('realme') ||
+          model.includes('oppo') || model.includes('oneplus') || model.includes('realme')) {
+        return 'oppo';
+      }
+      // vivo / iQOO
+      if (ua.includes('vivo') || ua.includes('iqoo') ||
+          model.includes('vivo') || model.includes('iqoo')) {
+        return 'vivo';
+      }
+      // 三星
+      if (ua.includes('samsung') || ua.includes('sm-') ||
+          model.includes('samsung') || model.includes('sm-')) {
+        return 'samsung';
+      }
+      // 苹果
+      if (ua.includes('iphone') || ua.includes('ipad') || ua.includes('ipod') ||
+          platform.includes('iphone') || platform.includes('ipad') || platform.includes('mac')) {
+        return 'apple';
+      }
+      // 魅族
+      if (ua.includes('meizu') || model.includes('meizu')) {
+        return 'meizu';
+      }
+      // 默认通用
+      return 'generic';
+    }
+
+    // 各品牌 logo SVG
+    const brandLogos = {
+      huawei: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M32 6C17.6 6 6 17.6 6 32s11.6 26 26 26 26-11.6 26-26S46.4 6 32 6z" fill="#cf0a2c"/>
+        <path d="M32 18c-3 0-5.5 2.5-5.5 5.5S29 29 32 29s5.5-2.5 5.5-5.5S35 18 32 18z" fill="#fff"/>
+        <path d="M32 32c-6 0-11 5-11 11h22c0-6-5-11-11-11z" fill="#fff"/>
+        <path d="M22 48h20v3H22z" fill="#fff"/>
+      </svg>`,
+      xiaomi: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="8" y="8" width="48" height="48" rx="10" fill="#ff6900"/>
+        <path d="M22 24h20v4H22zM22 32h20v4H22zM22 40h20v4H22z" fill="#fff"/>
+        <circle cx="16" cy="32" r="3" fill="#fff"/>
+      </svg>`,
+      oppo: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="32" cy="32" r="26" fill="#00a54f"/>
+        <circle cx="32" cy="32" r="16" fill="#fff"/>
+        <circle cx="32" cy="32" r="8" fill="#00a54f"/>
+      </svg>`,
+      vivo: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="8" y="8" width="48" height="48" rx="12" fill="#1a6dff"/>
+        <path d="M20 24l12 22 12-22h-6L32 38l-6-14h-6z" fill="#fff"/>
+      </svg>`,
+      samsung: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="32" cy="32" rx="26" ry="18" fill="#1428A0"/>
+        <text x="32" y="37" text-anchor="middle" fill="#fff" font-size="14" font-weight="bold" font-family="Arial">SAMSUNG</text>
+      </svg>`,
+      apple: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M42 32c0-5 2-9 5-11-3-3-7-4-10-3-2 1-5 1-7 0-3-1-7 0-10 3-4 4-4 11-1 17 2 4 5 7 8 7 2 0 3-1 5-1s3 1 5 1c3 0 6-3 8-7-3-1-5-4-5-6z" fill="#f5f5f7"/>
+        <path d="M35 16c2-2 3-5 3-8-2 0-5 1-7 3-1 2-2 5-2 7 2 0 4-1 6-2z" fill="#f5f5f7"/>
+      </svg>`,
+      meizu: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="32" cy="32" r="26" fill="#00a0e9"/>
+        <path d="M22 20h20v4H22zM22 30h20v4H22zM22 40h20v4H22z" fill="#fff"/>
+      </svg>`,
+      generic: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="8" y="8" width="48" height="48" rx="12" fill="#555"/>
+        <circle cx="32" cy="28" r="10" fill="#ddd"/>
+        <rect x="22" y="42" width="20" height="4" rx="2" fill="#ddd"/>
+      </svg>`
+    };
+
+    // 品牌名称与标语
+    const brandInfo = {
+      huawei:   { name: 'HUAWEI',  slogan: '构建万物互联的智能世界' },
+      xiaomi:   { name: 'Xiaomi',  slogan: '让每个人都能享受科技的乐趣' },
+      oppo:     { name: 'OPPO',    slogan: '科技为人，以善天下' },
+      vivo:     { name: 'vivo',    slogan: '乐享非凡' },
+      samsung:  { name: 'SAMSUNG', slogan: 'Inspire the World' },
+      apple:    { name: 'iPhone',  slogan: '你好，欢迎回来' },
+      meizu:    { name: 'MEIZU',   slogan: '追求极致' },
+      generic:  { name: 'Phone',   slogan: '正在重新启动...' }
+    };
+
+    function showRebootScreen() {
+      const brand = detectBrand();
+      const info = brandInfo[brand];
+      const logo = brandLogos[brand];
+
+      // 构建重启界面
+      rebootContainer.innerHTML = `
+        <div class="reboot-container">
+          <div class="reboot-logo">${logo}</div>
+          <div class="reboot-spinner"></div>
+          <div class="reboot-brand" style="margin-top:20px;">${info.name}</div>
+          <div class="reboot-slogan">${info.slogan}</div>
+          <div class="reboot-progress"><i id="rebootProgressBar"></i></div>
+          <div class="reboot-percent" id="rebootPercent">0%</div>
+        </div>
+      `;
+
+      // 添加品牌类到 stage3
+      stage3.className = 'brand-' + brand;
+      stage3.style.display = 'flex';
+
+      // 进度条动画
+      const bar = document.getElementById('rebootProgressBar');
+      const pctEl = document.getElementById('rebootPercent');
+      let pct = 0;
+      const pTimer = setInterval(() => {
+        pct += Math.floor(Math.random() * 10) + 2;
+        if (pct >= 100) {
+          pct = 100;
+          clearInterval(pTimer);
+          pctEl.textContent = '100%';
+          bar.style.width = '100%';
+          // 100% 后进入重启失败
+          timers.push(setTimeout(() => {
+            stage3.style.display = 'none';
+            goStageFail();
+          }, 1000));
+        } else {
+          pctEl.textContent = pct + '%';
+          bar.style.width = pct + '%';
+        }
+      }, 400);
+
+      // 最多 8 秒兜底
+      timers.push(setTimeout(() => {
+        clearInterval(pTimer);
+        if (stage3.style.display !== 'none') {
+          stage3.style.display = 'none';
+          goStageFail();
+        }
+      }, 8000));
+    }
+
+    /* ============ 开始流程 ============ */
+    startBtn.addEventListener('click', async () => {
+      try {
+        const el = document.documentElement;
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+        else if (el.msRequestFullscreen) await el.msRequestFullscreen();
+      } catch (e) { /* 手机通常不支持全屏，忽略 */ }
+
+      enterScreen.style.display = 'none';
+      stage1.style.display = 'block';
+      startStage1();
+    });
+
+    function startStage1() {
+      const texts = ['正在扫描系统... 🔍', '发现可疑文件...', '正在清理...', '清理失败！', '警告！系统异常！'];
+      let n = 0, tIdx = 0;
+
+      const shakeTimer = setInterval(() => {
+        n++;
+        const x = (Math.random() - 0.5) * 12;
+        const y = (Math.random() - 0.5) * 12;
+        document.body.style.transform = `translate(${x}px,${y}px)`;
+
+        if (n % 12 === 0 && tIdx < texts.length - 1) {
+          tIdx++;
+          s1text.textContent = texts[tIdx];
+          if (tIdx >= 3) s1text.style.color = '#ff4757';
+        }
+
+        if (n > 65) {
+          clearInterval(shakeTimer);
+          document.body.style.transform = 'none';
+          goStage2();
+        }
+      }, 50);
+
+      timers.push(setTimeout(() => {}, 8000));
+    }
+
+    function goStage2() {
+      stage1.style.display = 'none';
+      stage2.style.display = 'flex';
+
+      const msgs = ['正在尝试清除...', '清除失败，文件已被锁定 🔒', '正在强制删除...', '删除失败，需要重启系统'];
+      let i = 0;
+      const mTimer = setInterval(() => {
+        if (i < msgs.length) {
+          s2sub.textContent = msgs[i];
+          i++;
+        }
+      }, 900);
+
+      timers.push(setTimeout(() => {
+        clearInterval(mTimer);
+        stage2.style.display = 'none';
+        showRebootScreen();
+      }, 4000));
+    }
+
+    function goStageFail() {
+      stageFail.style.display = 'flex';
+      timers.push(setTimeout(() => {
+        stageFail.style.display = 'none';
+        goStage5();
+      }, 2000));
+    }
+
+    function goStage5() {
+      stage5.style.display = 'flex';
+      finalImg.src = MY_IMAGE;
+      finalImg.onerror = function() {
+        this.style.display = 'none';
+        const p = stage5.querySelector('p');
+        p.textContent = '图片加载失败：请检查文件名 "' + MY_IMAGE + '" 是否正确，且与本 HTML 在同一文件夹。';
+      };
+      timers.push(setTimeout(goStage6, 2000));
+    }
+
+    function goStage6() {
+      stage5.style.display = 'none';
+      stage6.style.display = 'block';
+      spawnPopups();
+      timers.push(setTimeout(goStageVirus, 2000));
+    }
+
+    function spawnPopups() {
+      const TOTAL = 12;
+      const messages = [
+        { ico: '⚠️', title: '系统警告', text: '检测到未知程序正在修改系统文件。' },
+        { ico: '❌', title: '错误', text: '无法访问指定路径，文件可能已被删除。' },
+        { ico: '🔒', title: '安全警报', text: '你的账户已被锁定，请联系管理员。' },
+        { ico: '💾', title: '磁盘警告', text: '磁盘空间不足，请立即清理。' },
+        { ico: '📢', title: '重要通知', text: '系统将在 10 秒后自动重启，请保存工作。' },
+        { ico: '😱', title: '哦不！', text: '刚才那些都是整蛊，祝你有美好的一天 😄' },
+      ];
+
+      let idx = 0;
+      const timer = setInterval(() => {
+        if (idx >= TOTAL) { clearInterval(timer); return; }
+        const msg = messages[Math.floor(Math.random() * messages.length)];
+        const win = document.createElement('div');
+        win.className = 'fakeWin';
+        win.innerHTML = `
+          <div class="titlebar">
+            <span class="ttl">${msg.title}</span>
+            <div class="btns"><span>—</span><span>□</span><span class="close">✕</span></div>
+          </div>
+          <div class="body">
+            <div class="ico">${msg.ico}</div>
+            <div class="txt">${msg.text}</div>
+          </div>
+          <div class="footer"><button class="primary">确定</button></div>
+        `;
+        win.querySelector('.footer button').onclick = () => win.remove();
+        win.querySelector('.close').onclick = () => win.remove();
+        win.querySelector('.titlebar .btns span:first-child').onclick = () => win.remove();
+        win.querySelector('.titlebar .btns span:nth-child(2)').onclick = () => win.remove();
+        stage6.appendChild(win);
+        idx++;
+      }, 240);
+
+      timers.push(setTimeout(() => { clearInterval(timer); }, TOTAL * 240 + 1000));
+    }
+
+    function goStageVirus() {
+      stage6.style.display = 'none';
+      stageVirus.style.display = 'flex';
+      stageVirus.classList.add('shake');
+
+      let sec = 3;
+      const cTimer = setInterval(() => {
+        sec--;
+        if (sec > 0) {
+          virusCountdown.innerHTML = sec + '<small>秒后自动关机</small>';
+        } else {
+          clearInterval(cTimer);
+          virusCountdown.innerHTML = '0<small>正在关闭...</small>';
+        }
+      }, 1000);
+
+      timers.push(setTimeout(closePage, 3400));
+    }
+    window.addEventListener('beforeunload', clearAllTimers);
+  })();
+</script>
+</body>
+</html>
